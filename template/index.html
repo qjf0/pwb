@@ -4,7 +4,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
-        <title>qjf0</title>
+        <title>{{{page_title}}}</title>
         <style>
             @font-face {
                 font-family: "JetBrains Mono";
@@ -80,16 +80,16 @@
             .links a:hover {
                 text-decoration: underline;
             }
+            .links a:focus-visible {
+                outline: 2px solid var(--link);
+                outline-offset: 4px;
+                border-radius: 2px;
+            }
         </style>
     </head>
     <body>
-        <h1>user name</h1>
+        <h1>{{{user_name}}}</h1>
 
-        <nav class="links">
-            <a>tab0</a>
-            <a>tab1</a>
-            <a>tab2</a>
-            <a>tab3</a>
-        </nav>
+        <nav class="links">{{{nav}}}</nav>
     </body>
 </html>
