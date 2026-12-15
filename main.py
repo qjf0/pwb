@@ -1,34 +1,29 @@
 #!/usr/bin/env python3
 from dataclasses import dataclass
-from pathlib import Path
+from tempfile import template
 from typing import Callable
-import html as html_mod
-import re
+from pathlib import Path
 
-
-def esc(s: str) -> str:
-    return html_mod.escape(str(s))
-
-
-def test_handler() -> None:
-    print("this is a test handler")
-
+def temporary_handler():
+    print("this is just a temporary handler")
 
 @dataclass
 class Entity:
-    path: str
+    name: str
     title: str
     handler: Callable[[], None]
-    date: str = " "
-    pinned: bool = False
+    date: str = ""
 
+# Global Configuration
+config = {
+    "name": "this is the user name",
 
-# Configuration
-site_config = {
-    "user_name": "user",
-    "homepage_title": "homepage_title",
-    "input": "./archive",
-    "output": "./output",
+    "homepage": {
+        "title": "this is the title of home page",
+    },
+
+    "input_dir_path": "./archive",
+    "output_dir_path": "./output",
 }
 
 template_register = {
@@ -37,74 +32,49 @@ template_register = {
 
 file_register = [
     Entity(
-        path="tab0/article.md",
-        title="Article 0",
-        handler=test_handler,
-        date="2026-12-12-13:12",
-        pinned=True,
+        name = "section0:article.md",
+        title = "article 0",
+        date = "2026-12-12-13:12",
+
+        handler = temporary_handler,
     ),
+
     Entity(
-        path="tab1/subtab0/article.md",
-        title="Article 1",
-        handler=test_handler,
-        date="2026-12-12-13:13",
+        name = "section1:sub-section:article.md",
+        title = "article 1",
+        date = "2026-12-12-13:13",
+
+        handler = temporary_handler,
     ),
 ]
 
+# Extract all the first sections in the file_register
+def extract_sections() -> list:
+    sections = []
+    for entity in file_register:
+        section = entity.name.split(":")[0]
+        if section not in sections:
+            sections.append(section)
 
-def render(template: str, **slots: str) -> str:
-    for key, value in slots.items():
-        template = template.replace("{{{" + key + "}}}", str(value))
-    left = re.findall(r"\{\{\{\w+\}\}\}", template)
-    if left:
-        raise ValueError(f"unfilled placeholders: {left}")
-    return template
+    return sections
 
+def replace_slot(template: str, slots: str, string: str) -> str:
+    return template.replace("{{{" + slots + "}}}", string)
 
-def collect_tabs(register: list[Entity]) -> list[str]:
-    tabs = {
-        Path(e.path).parts[0]
-        for e in register
-        if Path(e.path).parts
+def load_templates() -> dict[str, str]:
+    return {
+        name: Path(path).read_text(encoding="utf-8")
+        for name, path in template_register.items()
     }
-    return sorted(tabs)
-
-
-def build_nav(tabs: list[str], root: str = "./") -> str:
-    return "".join(
-        f'<a href="{root}{esc(tab)}/">{esc(tab)}</a>'
-        for tab in tabs
-    )
-
-
-def generate_homepage() -> Path:
-    tpl_path = Path(template_register["homepage"])
-    tpl = tpl_path.read_text(encoding="utf-8")
-
-    nav_html = build_nav(collect_tabs(file_register))
-
-    html = render(
-        tpl,
-        page_title=esc(site_config["homepage_title"]),
-        user_name=esc(site_config["user_name"]),
-        nav=nav_html,
-    )
-
-    out = Path(site_config["output"]) / "index.html"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    return out
-
 
 def main() -> int:
-    out = generate_homepage()
-    print(f"wrote {out}")
+    sections = extract_sections()
+    templates = load_templates()
+    for section in sections:
+        print(section)
 
-    for entity in file_register:
-        print(f"[{entity.title}] {entity.path} (pinned={entity.pinned})")
-        entity.handler()
-    return 0
-
+    print(templates["homepage"])
+    return 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
